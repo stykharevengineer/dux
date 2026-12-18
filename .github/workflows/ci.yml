@@ -34,7 +34,7 @@ jobs:
       - name: CLI smoke test
         shell: bash
         run: |
-          BIN=build/dux; [ -f build/Release/dux.exe ] && BIN=build/Release/dux.exe
+          BIN=build/dux; [ -f build/Release/dux-cli.exe ] && BIN=build/Release/dux-cli.exe
           "$BIN" --version
           "$BIN" -d 1 -n 5 --ascii .
 

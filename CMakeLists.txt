@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(dux VERSION 0.2.0 LANGUAGES C CXX)
+project(dux VERSION 0.2.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,6 +36,10 @@ endif()
 if(DUX_BUILD_CLI)
   add_executable(dux src/cli/main.cpp)
   target_link_libraries(dux PRIVATE duxcore)
+  if(WIN32)
+    # Windows file names are case-insensitive: "dux.exe" would clash with the app's "Dux.exe".
+    set_target_properties(dux PROPERTIES OUTPUT_NAME "dux-cli")
+  endif()
   if(MSVC)
     target_compile_options(dux PRIVATE /W4 /utf-8)
   else()

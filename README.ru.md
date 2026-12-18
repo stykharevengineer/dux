@@ -38,7 +38,7 @@
 
 | Платформа | Файл | Примечание |
 |---|---|---|
-| Windows 10/11 (x64) | `dux-<версия>-windows-x64.zip` | Запустите `Dux.exe`. |
+| Windows 10/11 (x64) | `dux-<версия>-windows-x64.zip` | Запустите `Dux.exe`. Консольная версия — `dux-cli.exe`. |
 | macOS 10.15+ (Apple Silicon и Intel) | `dux-<версия>-macos-universal.zip` | Приложение не нотаризовано. При первом запуске кликните `Dux.app` правой кнопкой и выберите **Открыть** или выполните `xattr -dr com.apple.quarantine Dux.app`. |
 | Linux (x86-64) | `dux-<версия>-linux-x86_64.tar.gz` | Запустите `./dux-gui`. В архиве есть `.desktop`-файл и иконка. |
 

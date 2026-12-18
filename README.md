@@ -48,7 +48,7 @@ Ready-made builds are attached to every [release](../../releases):
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 (x64) | `dux-<version>-windows-x64.zip` | Run `Dux.exe`. |
+| Windows 10/11 (x64) | `dux-<version>-windows-x64.zip` | Run `Dux.exe`. The command-line tool is `dux-cli.exe`. |
 | macOS 10.15+ (Apple Silicon and Intel) | `dux-<version>-macos-universal.zip` | The app is not notarized. On first launch, right-click `Dux.app` and choose **Open**, or run `xattr -dr com.apple.quarantine Dux.app`. |
 | Linux (x86-64) | `dux-<version>-linux-x86_64.tar.gz` | Run `./dux-gui`. A `.desktop` file and an icon are included. |
 
@@ -81,7 +81,7 @@ The build produces:
 | | Windows | macOS | Linux |
 |---|---|---|---|
 | Desktop app | `build/Release/Dux.exe` | `build/Dux.app` | `build/dux-gui` |
-| Command-line tool | `build/Release/dux.exe` | `build/dux` | `build/dux` |
+| Command-line tool | `build/Release/dux-cli.exe` | `build/dux` | `build/dux` |
 
 Build options:
 
