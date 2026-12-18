@@ -114,6 +114,8 @@ private:
     float welcome_card_h_ = 300.0f;
 
     bool about_request_ = false;
+    bool about_open_ = false;            // the About dialog animates its logo
+    float bg_clock_ = 0.0f;              // advances only while animating, so idle frames don't jump
     bool settings_request_ = false;
     ImVec2 settings_anchor_{0, 0};
     std::vector<Toast> toasts_;

@@ -102,7 +102,7 @@ void App::set_dpi_scale(float scale) {
 
 bool App::animating() const {
     double now = ImGui::GetTime();
-    return screen_ == Screen::Scanning || now - nav_time_ < 0.4 || !toasts_.empty();
+    return screen_ == Screen::Scanning || now - nav_time_ < 0.4 || !toasts_.empty() || about_open_;
 }
 
 void App::toast(const std::string& text, bool error) { toasts_.push_back({text, ImGui::GetTime(), error}); }
@@ -283,8 +283,8 @@ void App::frame() {
     poll_scan();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImVec2 origin = vp->Pos, size = vp->Size;
-    draw_background(ImGui::GetBackgroundDrawList(), origin, ImVec2(origin.x + size.x, origin.y + size.y),
-                    static_cast<float>(ImGui::GetTime()));
+    if (animating()) bg_clock_ += ImGui::GetIO().DeltaTime;
+    draw_background(ImGui::GetBackgroundDrawList(), origin, ImVec2(origin.x + size.x, origin.y + size.y), bg_clock_);
 
     ImGui::SetNextWindowPos(origin);
     ImGui::SetNextWindowSize(size);
@@ -1345,8 +1345,9 @@ void App::draw_about() {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(460, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(28, 26));
-    if (ImGui::BeginPopupModal("##about", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings |
-                                                     ImGuiWindowFlags_AlwaysAutoResize)) {
+    about_open_ = ImGui::BeginPopupModal("##about", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings |
+                                                               ImGuiWindowFlags_AlwaysAutoResize);
+    if (about_open_) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float W = ImGui::GetContentRegionAvail().x;
         ImVec2 p = ImGui::GetCursorScreenPos();

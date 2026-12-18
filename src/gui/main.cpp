@@ -90,13 +90,19 @@ int main(int argc, char** argv) {
 
     if (args.size() > 1) app->start_scan(args[1]);
 
-    int idle_frames = 0;
+    // Redraw at full rate while something animates and for a short while after any input
+    // (hover effects, tooltip delays). Otherwise sleep until an event arrives, so an idle
+    // window costs almost no CPU.
+    constexpr double kActiveAfterInput = 0.75;
+    double last_activity = glfwGetTime();
     while (!glfwWindowShouldClose(window)) {
-        // Redraw continuously only while something animates; otherwise sleep until input arrives.
-        if (app->animating() || idle_frames < 3)
+        if (app->animating() || glfwGetTime() - last_activity < kActiveAfterInput) {
             glfwPollEvents();
-        else
-            glfwWaitEventsTimeout(0.5);
+        } else {
+            const double t0 = glfwGetTime();
+            glfwWaitEventsTimeout(2.0);
+            if (glfwGetTime() - t0 < 1.95) last_activity = glfwGetTime();  // woken by an event
+        }
 
         float s = ImGui_ImplGlfw_GetContentScaleForWindow(window);
         app->set_dpi_scale(s);
@@ -120,9 +126,9 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(window);
 
-        bool input = io.MouseDelta.x != 0 || io.MouseDelta.y != 0 || ImGui::IsAnyItemActive() ||
-                     io.InputQueueCharacters.Size > 0;
-        idle_frames = input ? 0 : idle_frames + 1;
+        const bool input = io.MouseDelta.x != 0 || io.MouseDelta.y != 0 || io.MouseWheel != 0 ||
+                           io.MouseWheelH != 0 || ImGui::IsAnyMouseDown() || ImGui::IsAnyItemActive();
+        if (input) last_activity = glfwGetTime();
     }
 
     g_app = nullptr;
