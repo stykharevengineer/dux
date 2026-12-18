@@ -228,7 +228,11 @@ SpaceInfo disk_space(const std::string& path) {
     SpaceInfo info;
     std::error_code ec;
     auto s = fs::space(fs::u8path(path), ec);
-    if (ec || s.capacity == static_cast<std::uintmax_t>(-1)) return info;
+    // Mounted disk images (e.g. an app installer .dmg on macOS) can report garbage such as
+    // more free space than capacity. Treat anything inconsistent as unknown.
+    const auto unknown = static_cast<std::uintmax_t>(-1);
+    if (ec || s.capacity == 0 || s.capacity == unknown || s.available == unknown || s.available > s.capacity)
+        return info;
     info.ok = true;
     info.capacity = s.capacity;
     info.free = s.available;

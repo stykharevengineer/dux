@@ -433,7 +433,7 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
             std::string name = ellipsize(font_bold(), kFontBody, tile.label, tmax);
             cdl->AddText(font_bold(), kFontBody, ImVec2(tx, p.y + 12), t.text, name.c_str());
             if (tile.space && tile.space->ok) {
-                float frac = 1.0f - pct(tile.space->free, tile.space->capacity);
+                float frac = std::clamp(1.0f - pct(tile.space->free, tile.space->capacity), 0.0f, 1.0f);
                 ImVec2 bp(tx, p.y + 34), be(tx + tmax, p.y + 38);
                 cdl->AddRectFilled(bp, be, with_alpha(t.text, 0.1f), 2);
                 ImU32 bc = frac > 0.9f ? t.bad : (frac > 0.75f ? t.warn : t.accent2);
@@ -1211,7 +1211,7 @@ void App::draw_status_bar(ImVec2 origin, float width, float height) {
         std::string s = fmt2(tr(S::FreeOf), human_size(space_.free), human_size(space_.capacity));
         float sw = text_size(font_body(), fs, s.c_str()).x;
         float bx = cp.x - 28 - sw - 90;
-        float frac = 1.0f - pct(space_.free, space_.capacity);
+        float frac = std::clamp(1.0f - pct(space_.free, space_.capacity), 0.0f, 1.0f);
         ImU32 bc = frac > 0.9f ? t.bad : (frac > 0.75f ? t.warn : t.accent2);
         float by = origin.y + height * 0.5f - 3;
         dl->AddText(font_body(), fs, ImVec2(bx - text_size(font_body(), fs, tr(S::Disk)).x - 8, ty), t.text_faint, tr(S::Disk));
