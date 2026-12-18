@@ -1,0 +1,88 @@
+name: Release
+
+# Push a tag like v0.2.0 to build Windows, macOS and Linux packages and publish a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            flags: -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+          - name: macos-universal
+            os: macos-14
+            flags: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+          - name: windows-x64
+            os: windows-latest
+            flags: -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libxkbcommon-dev
+
+      - name: Build
+        shell: bash
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDUX_BUILD_TESTS=OFF ${{ matrix.flags }}
+          cmake --build build --config Release --parallel
+
+      - name: Package
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || VERSION="dev"
+          PKG="dux-${VERSION}-${{ matrix.name }}"
+          mkdir -p "dist/$PKG"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "dist/$PKG/"
+          case "${{ runner.os }}" in
+            Linux)
+              cp build/dux build/dux-gui packaging/linux/dux.desktop "dist/$PKG/"
+              cp packaging/icons/dux-256.png "dist/$PKG/dux.png"
+              tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+              ;;
+            macOS)
+              cp -R build/Dux.app build/dux "dist/$PKG/"
+              (cd dist && ditto -c -k --keepParent "$PKG" "$PKG.zip")
+              ;;
+            Windows)
+              cp build/Release/Dux.exe build/Release/dux.exe "dist/$PKG/"
+              (cd dist && 7z a -tzip "$PKG.zip" "$PKG" > /dev/null)
+              ;;
+          esac
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

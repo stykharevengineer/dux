@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Dux
+GenericName=Disk Usage Explorer
+GenericName[ru]=Анализатор дискового пространства
+Comment=See where your disk space went
+Comment[ru]=Узнайте, куда ушло место на диске
+Exec=dux-gui %f
+Icon=dux
+Terminal=false
+Categories=System;Utility;Filesystem;
+Keywords=disk;space;usage;storage;treemap;
+MimeType=inode/directory;

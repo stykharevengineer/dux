@@ -6,6 +6,7 @@ on:
 
 jobs:
   build:
+    name: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -13,18 +14,38 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
+            libgl-dev libxkbcommon-dev xvfb libgl1-mesa-dri
+
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
       - name: Build
-        run: cmake --build build --config Release
+        run: cmake --build build --config Release --parallel
+
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Smoke run
+
+      - name: CLI smoke test
         shell: bash
         run: |
           BIN=build/dux; [ -f build/Release/dux.exe ] && BIN=build/Release/dux.exe
           "$BIN" --version
           "$BIN" -d 1 -n 5 --ascii .
+
+      - name: GUI smoke test (Xvfb)
+        if: runner.os == 'Linux'
+        run: |
+          # The app must start, scan and keep running until the timeout kills it (exit 124).
+          code=0
+          timeout 10 xvfb-run -a -s "-screen 0 1280x800x24" ./build/dux-gui /usr || code=$?
+          echo "exit code: $code"
+          test "$code" = 124
 
   sanitizers:
     runs-on: ubuntu-latest
@@ -32,14 +53,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: ASan + UBSan
         run: |
-          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug \
+          cmake -S . -B build-asan -DDUX_BUILD_GUI=OFF -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
-          cmake --build build-asan -j
+          cmake --build build-asan --parallel
           ./build-asan/dux_tests
           ./build-asan/dux -j 8 /usr > /dev/null
       - name: TSan
         run: |
-          cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread"
-          cmake --build build-tsan -j
+          cmake -S . -B build-tsan -DDUX_BUILD_GUI=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread"
+          cmake --build build-tsan --parallel
           ./build-tsan/dux_tests
           ./build-tsan/dux -j 8 /usr > /dev/null

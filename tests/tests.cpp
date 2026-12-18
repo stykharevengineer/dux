@@ -1,13 +1,17 @@
 // Minimal self-contained test runner (no external dependencies).
+#include <atomic>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
 
+#include "filetypes.hpp"
 #include "render.hpp"
 #include "scanner.hpp"
+#include "treemap.hpp"
 #include "util.hpp"
 
 namespace fs = std::filesystem;
@@ -184,8 +188,109 @@ static void test_render() {
     CHECK(j.find("\"other\":{\"entries\":5") != std::string::npos);
 }
 
+static void test_treemap() {
+    using dux::Rect;
+    std::vector<double> v = {6, 6, 4, 3, 2, 2, 1, 0};
+    Rect b{10, 20, 600, 400};
+    auto rects = dux::squarify(v, b);
+    CHECK(rects.size() == v.size());
+    double area = 0;
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        const Rect& r = rects[i];
+        area += static_cast<double>(r.w) * r.h;
+        CHECK(r.x >= b.x - 0.01f && r.y >= b.y - 0.01f);
+        CHECK(r.x + r.w <= b.x + b.w + 0.01f && r.y + r.h <= b.y + b.h + 0.01f);
+        double expected = v[i] / 24.0 * b.w * b.h;
+        CHECK(std::abs(static_cast<double>(r.w) * r.h - expected) < 1.0);
+    }
+    CHECK(std::abs(area - static_cast<double>(b.w) * b.h) < 1.0);
+    CHECK(rects.back().w * rects.back().h == 0);  // zero value -> empty
+    // no overlaps
+    bool overlap = false;
+    for (std::size_t i = 0; i < v.size(); ++i)
+        for (std::size_t j = i + 1; j < v.size(); ++j) {
+            const Rect &a = rects[i], &c = rects[j];
+            float ox = std::min(a.x + a.w, c.x + c.w) - std::max(a.x, c.x);
+            float oy = std::min(a.y + a.h, c.y + c.h) - std::max(a.y, c.y);
+            if (ox > 0.01f && oy > 0.01f) overlap = true;
+        }
+    CHECK(!overlap);
+    // unsorted input keeps order
+    auto r2 = dux::squarify({1, 9}, Rect{0, 0, 100, 100});
+    CHECK(r2[1].w * r2[1].h > r2[0].w * r2[0].h);
+    CHECK(dux::squarify({}, b).empty());
+    CHECK(dux::squarify({0, 0}, b)[0].w == 0);
+}
+
+static void test_types_and_paths() {
+    CHECK(dux::extension_of("photo.JPG") == "jpg");
+    CHECK(dux::extension_of(".bashrc").empty());
+    CHECK(dux::extension_of("archive.tar.gz") == "gz");
+    CHECK(dux::extension_of("noext").empty());
+    CHECK(dux::extension_of("libz.so.1.3") == "so");
+    CHECK(dux::extension_of("backup.001").empty());
+    CHECK(dux::category_of("mp4") == dux::Category::Video);
+    CHECK(dux::category_of("png") == dux::Category::Image);
+    CHECK(dux::category_of("weird") == dux::Category::Other);
+
+    TempDir t;
+    write_file(t.path / "a.png", 100);
+    write_file(t.path / "b.PNG", 300);
+    write_file(t.path / "d" / "c.txt", 50);
+    dux::ScanOptions o;
+    o.apparent_size = true;
+    o.collect_types = true;
+    dux::ScanProgress prog;
+    o.progress = &prog;
+    auto r = dux::scan(t.path, o);
+    CHECK(prog.files.load() == 3);
+    CHECK(prog.bytes.load() >= 450);
+    CHECK(r.types.size() == 2);
+    if (r.types.size() == 2) {
+        CHECK(r.types[0].ext == "png" && r.types[0].count == 2 && r.types[0].size == 400);
+        CHECK(r.types[1].ext == "txt" && r.types[1].size == 50);
+    }
+    dux::sort_by_size(*r.root);
+    const dux::Node* d = child(*r.root, "d");
+    CHECK(d && d->parent == r.root.get());
+    if (d) {
+        const dux::Node* c = child(*d, "c.txt");
+        CHECK(c && c->parent == d);
+        if (c) CHECK(fs::u8path(dux::full_path(c)) == t.path / "d" / "c.txt");
+    }
+    CHECK(r.root->children.front()->size >= r.root->children.back()->size);
+}
+
+static void test_skip_dirs() {
+    TempDir t;
+    write_file(t.path / "keep" / "a", 100);
+    write_file(t.path / "virtual" / "b", 100);
+    dux::ScanOptions o;
+    o.apparent_size = true;
+    o.skip_dirs = {t.path / "virtual"};
+    auto r = dux::scan(t.path, o);
+    CHECK(child(*r.root, "keep") != nullptr);
+    CHECK(child(*r.root, "virtual") == nullptr);
+    CHECK(r.stats.files == 1);
+}
+
+static void test_cancel() {
+    TempDir t;
+    for (int i = 0; i < 50; ++i) write_file(t.path / ("d" + std::to_string(i)) / "f", 10);
+    std::atomic<bool> cancel{true};
+    dux::ScanOptions o;
+    o.cancel = &cancel;
+    auto r = dux::scan(t.path, o);
+    CHECK(r.cancelled);
+    CHECK(r.stats.files == 0);  // root task is skipped right away
+}
+
 int main() {
     test_util();
+    test_treemap();
+    test_types_and_paths();
+    test_skip_dirs();
+    test_cancel();
     test_scan();
     test_keep_files();
     test_single_file_and_missing();
