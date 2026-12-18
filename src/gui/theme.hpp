@@ -44,7 +44,6 @@ void apply_style(float scale);
 // Draws the themed background (gradient + decoration) into the background draw list.
 void draw_background(ImDrawList* dl, ImVec2 min, ImVec2 max, float time);
 
-// Color helpers
 ImU32 with_alpha(ImU32 c, float a);
 ImU32 mix(ImU32 a, ImU32 b, float t);
 ImU32 lighten(ImU32 c, float amount);   // towards white

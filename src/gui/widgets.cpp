@@ -407,14 +407,12 @@ void logo_mark(ImDrawList* dl, ImVec2 c, float radius, float rotation) {
         dl->PathStroke(cols[i], 0, th);
         a += span;
     }
-    // Inner ring
     const float r2 = radius * 0.56f, th2 = radius * 0.14f;
     a = -kPi / 2 - rotation * 1.6f;
     dl->PathArcTo(c, r2, a + gap, a + kPi * 1.25f - gap, 32);
     dl->PathStroke(with_alpha(t.text, 0.85f), 0, th2);
     dl->PathArcTo(c, r2, a + kPi * 1.25f + gap, a + 2 * kPi - gap, 32);
     dl->PathStroke(with_alpha(t.text, 0.3f), 0, th2);
-    // Core
     dl->AddCircleFilled(c, radius * 0.16f, t.accent2, 24);
     dl->AddCircleFilled(c, radius * 0.07f, t.bg_top, 16);
 }

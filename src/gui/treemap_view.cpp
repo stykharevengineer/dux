@@ -70,7 +70,6 @@ TreemapView::Events TreemapView::draw(const Node& dir, ImVec2 size, const Node* 
         layout(dir, ImVec2(pos.x + 3, pos.y + 3), ImVec2(end.x - 3, end.y - 3), 0, max_depth, t.accent, mode);
     }
 
-    // Hover / selection
     const Hit* hover = nullptr;
     if (item_hovered) {
         ImVec2 m = ImGui::GetMousePos();
@@ -101,7 +100,6 @@ TreemapView::Events TreemapView::draw(const Node& dir, ImVec2 size, const Node* 
         if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) ev.activated = hover->node;
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) ev.context = hover->node;
 
-        // Tooltip
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 10));
         ImGui::BeginTooltip();
         const Node* n = hover->node;

@@ -35,7 +35,6 @@ void section_label(const char* text);
 // Upper-cases Latin and Cyrillic letters of a UTF-8 string.
 std::string to_upper(const std::string& s);
 
-// Text helpers
 ImVec2 text_size(ImFont* font, float size, const char* text, const char* end = nullptr);
 std::string ellipsize(ImFont* font, float size, const std::string& text, float max_width);
 // Middle ellipsis keeps the end of a path visible: "/home/…/projects/dux".
@@ -47,7 +46,6 @@ float spaced_text(ImDrawList* dl, ImFont* font, float size, ImVec2 pos, const ch
                   ImU32 col, bool measure_only = false);
 void gradient_fill(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 left, ImU32 right, float rounding);
 
-// Branding
 void logo_mark(ImDrawList* dl, ImVec2 center, float radius, float rotation);
 // "a STYKHAREV PRODUCTION" credit. Returns its size. If `draw` is false, only measures.
 ImVec2 brand_credit(ImDrawList* dl, ImVec2 pos, float size, bool draw = true);

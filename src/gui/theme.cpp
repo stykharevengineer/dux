@@ -292,7 +292,6 @@ void draw_background(ImDrawList* dl, ImVec2 min, ImVec2 max, float time) {
             for (float y = min.y; y < max.y; y += 48.0f) dl->AddLine(ImVec2(min.x, y), ImVec2(max.x, y), grid);
             ImU32 line = IM_COL32(0, 0, 0, 70);
             for (float y = min.y; y < max.y; y += 3.0f) dl->AddLine(ImVec2(min.x, y), ImVec2(max.x, y), line);
-            // vignette
             ImU32 edge = IM_COL32(0, 0, 0, 150), clear = IM_COL32(0, 0, 0, 0);
             float vw = w * 0.18f, vh = h * 0.2f;
             dl->AddRectFilledMultiColor(min, ImVec2(min.x + vw, max.y), edge, clear, clear, edge);

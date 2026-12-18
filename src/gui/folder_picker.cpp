@@ -67,7 +67,6 @@ bool FolderPicker::draw(std::string* out) {
         ImGui::SameLine(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFrameHeight());
         if (icon_button("close", Icon::Close, tr(S::Close))) ImGui::CloseCurrentPopup();
 
-        // Path bar
         fs::path cur = fs::u8path(cwd_);
         bool has_parent = cur.has_parent_path() && cur.parent_path() != cur;
         ImGui::BeginDisabled(!has_parent);
@@ -82,7 +81,6 @@ bool FolderPicker::draw(std::string* out) {
         ImVec2 avail = ImGui::GetContentRegionAvail();
         float side = 190;
 
-        // Places
         ImGui::BeginChild("places", ImVec2(side, avail.y - footer), ImGuiChildFlags_Borders);
         section_label(tr(S::Places));
         for (const auto& p : user_places()) {
@@ -108,7 +106,6 @@ bool FolderPicker::draw(std::string* out) {
         ImGui::EndChild();
         ImGui::SameLine();
 
-        // Folder list
         ImGui::BeginChild("list", ImVec2(0, avail.y - footer), ImGuiChildFlags_Borders);
         if (error_) {
             ImGui::TextColored(to_vec4(t.bad), "%s", tr(S::CannotOpen));
@@ -132,7 +129,6 @@ bool FolderPicker::draw(std::string* out) {
         if (!go.empty()) navigate(go);
         ImGui::EndChild();
 
-        // Footer
         ImGui::Spacing();
         std::string target = cwd_;
         if (selected_ >= 0) target = (fs::u8path(cwd_) / fs::u8path(subdirs_[static_cast<std::size_t>(selected_)])).u8string();

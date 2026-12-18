@@ -350,7 +350,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
     const float cw = std::min(800.0f, W - 80.0f);
     const float x0 = origin.x + (W - cw) * 0.5f;
 
-    // Corner controls
     float fh = ImGui::GetFrameHeight();
     ImGui::SetCursorScreenPos(ImVec2(origin.x + W - fh * 2 - 26, origin.y + 18));
     if (icon_button("about", Icon::Info, tr(S::About))) about_request_ = true;
@@ -360,7 +359,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
         settings_anchor_ = ImVec2(ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y + 6);
     }
 
-    // Logo lockup
     // Center logo + card vertically using the card height measured last frame.
     const float block_h = 76.0f + 22.0f + 44.0f + welcome_card_h_ + 40.0f;
     float y = origin.y + std::max(40.0f, (H - block_h) * 0.45f);
@@ -369,8 +367,7 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
     ImVec2 word_sz = text_size(font_display(), word_size, "dux");
     float lock_w = mark_r * 2 + 18 + word_sz.x;
     float lx = origin.x + (W - lock_w) * 0.5f;
-    float spin = static_cast<float>(ImGui::GetTime()) * 0.0f;  // static on the welcome screen
-    logo_mark(dl, ImVec2(lx + mark_r, y + mark_r + 4), mark_r, spin);
+    logo_mark(dl, ImVec2(lx + mark_r, y + mark_r + 4), mark_r, 0.0f);
     gradient_text(dl, font_display(), word_size, ImVec2(lx + mark_r * 2 + 18, y + mark_r + 4 - word_sz.y * 0.55f), "dux",
                   t.text, mix(t.text, t.accent2, 0.65f));
     y += mark_r * 2 + 22;
@@ -381,7 +378,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
         y += ts.y + 26;
     }
 
-    // Card
     ImGui::SetCursorScreenPos(ImVec2(x0, y));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 20));
     ImGui::PushStyleColor(ImGuiCol_ChildBg, to_vec4(with_alpha(t.panel, t.dark ? 0.82f : 0.92f)));
@@ -389,7 +385,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
                       ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
     {
         ImDrawList* cdl = ImGui::GetWindowDrawList();
-        // Path row
         const float scan_w = ImGui::CalcTextSize(tr(S::Scan)).x + 66;
         const float browse_w = ImGui::CalcTextSize(tr(S::Browse)).x + 60;
         const float input_w = ImGui::GetContentRegionAvail().x - scan_w - browse_w - 16;
@@ -405,7 +400,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
             start_scan(path_buf_);
         ImGui::PopStyleVar();
 
-        // Tiles: places + drives
         ImGui::Dummy(ImVec2(0, 6));
         section_label(tr(S::QuickStart));
         struct Tile {
@@ -456,7 +450,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
             ImGui::PopID();
         }
 
-        // Recent
         if (!settings_.recent.empty()) {
             ImGui::Dummy(ImVec2(0, 8));
             ImVec2 lp = ImGui::GetCursorScreenPos();
@@ -496,7 +489,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
     welcome_card_h_ = ImGui::GetItemRectSize().y;
     y = ImGui::GetItemRectMax().y + 16;
 
-    // Hint
     {
         const char* hint = tr(S::DropHint);
         ImVec2 ts = text_size(font_body(), kFontSmall, hint);
@@ -505,7 +497,6 @@ void App::draw_welcome(ImVec2 origin, ImVec2 size) {
         dl->AddText(font_body(), kFontSmall, ImVec2(hx + 20, y), t.text_faint, hint);
     }
 
-    // Credit
     ImVec2 cs = brand_credit(dl, ImVec2(0, 0), 12.0f, false);
     float by = origin.y + H - 46;
     if (by > y + 40) {
@@ -525,7 +516,6 @@ void App::draw_scanning(ImVec2 origin, ImVec2 size) {
     const float time = static_cast<float>(ImGui::GetTime());
     const float elapsed = static_cast<float>(ImGui::GetTime() - scan_started_);
 
-    // Radar
     const float R = std::min(110.0f, H * 0.16f);
     ImVec2 c(origin.x + W * 0.5f, origin.y + H * 0.32f);
     dl->AddCircleFilled(c, R, with_alpha(t.panel, 0.6f), 96);
@@ -551,7 +541,6 @@ void App::draw_scanning(ImVec2 origin, ImVec2 size) {
     }
     logo_mark(dl, c, R * 0.2f, time * 1.5f);
 
-    // Title + path
     float y = c.y + R + 34;
     {
         int dots = static_cast<int>(time * 2.5f) % 4;
@@ -565,7 +554,6 @@ void App::draw_scanning(ImVec2 origin, ImVec2 size) {
         y += ps.y + 26;
     }
 
-    // Stat cards
     std::uint64_t files = progress_ ? progress_->files.load() : 0;
     std::uint64_t dirs = progress_ ? progress_->dirs.load() : 0;
     std::uint64_t bytes = progress_ ? progress_->bytes.load() : 0;
@@ -594,7 +582,6 @@ void App::draw_scanning(ImVec2 origin, ImVec2 size) {
     }
     y += card_h + 18;
 
-    // Current folder + elapsed
     if (progress_) {
         std::string cur = ellipsize_middle(font_body(), 12.0f, progress_->current(), std::min(720.0f, W - 120));
         ImVec2 cs = text_size(font_body(), 12.0f, cur.c_str());
@@ -834,7 +821,6 @@ void App::draw_contents_tab() {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const bool by_type = settings_.color_mode == 1;
 
-    // Header: folder name and totals
     ImGui::Dummy(ImVec2(0, 2));
     ImGui::PushFont(font_bold(), kFontLarge);
     std::string title = ellipsize(font_bold(), kFontLarge, current_->name, ImGui::GetContentRegionAvail().x);
@@ -881,7 +867,6 @@ void App::draw_contents_tab() {
     const float row_h = 28;
     const float fs = ImGui::GetFontSize();
 
-    // ".." row
     if (current_->parent) {
         ImGui::TableNextRow(0, row_h);
         ImGui::TableSetColumnIndex(0);
@@ -1046,7 +1031,6 @@ void App::draw_types_tab() {
     for (int i = 0; i < kCats; ++i) order[i] = i;
     std::sort(order, order + kCats, [&](int a, int b) { return cat_size[a] > cat_size[b]; });
 
-    // Stacked bar
     ImGui::Dummy(ImVec2(0, 4));
     ImVec2 p = ImGui::GetCursorScreenPos();
     float w = ImGui::GetContentRegionAvail().x, h = 16;
@@ -1063,7 +1047,6 @@ void App::draw_types_tab() {
     }
     ImGui::Dummy(ImVec2(w, h + 6));
 
-    // Category legend
     const float right_edge = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
     for (int k = 0; k < kCats; ++k) {
         int c = order[k];
@@ -1141,7 +1124,6 @@ void App::draw_map_panel(float height) {
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImDrawList* dl = ImGui::GetWindowDrawList();
 
-    // Header
     ImGui::PushFont(font_bold(), kFontTitle * 0.9f);
     std::string title = ellipsize(font_bold(), kFontTitle * 0.9f, current_->name, ImGui::GetContentRegionAvail().x * 0.6f);
     ImGui::TextUnformatted(title.c_str());
@@ -1152,7 +1134,6 @@ void App::draw_map_panel(float height) {
     ImGui::TextColored(to_vec4(t.accent2), "%s", human_size(current_->size).c_str());
     ImGui::PopFont();
 
-    // Legend (type mode) or hint
     const bool by_type = settings_.color_mode == 1;
     float legend_h = by_type ? 26.0f : 0.0f;
     ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -1203,7 +1184,6 @@ void App::draw_status_bar(ImVec2 origin, float width, float height) {
     const float fs = 12.5f;
     const float ty = origin.y + (height - fs) * 0.5f;
 
-    // Left: scan summary
     char buf[512];
     std::snprintf(buf, sizeof buf, "%s  \xC2\xB7  %s %s  \xC2\xB7  %s %s  \xC2\xB7  %s %.2f s",
                   human_size(root_->size).c_str(), with_commas(stats_.files).c_str(), tr(S::StatusFiles),
@@ -1312,7 +1292,6 @@ void App::draw_settings_popup() {
             ImDrawList* dl = ImGui::GetWindowDrawList();
             ImVec2 e(p.x + w, p.y + h);
             dl->AddRectFilledMultiColor(p, e, th.bg_top, th.bg_top, th.bg_bottom, th.bg_bottom);
-            // mini treemap preview
             const float pad = 8;
             ImVec2 a(p.x + pad, p.y + pad + 10), b(e.x - pad, e.y - pad);
             float mw = b.x - a.x, mh = b.y - a.y;

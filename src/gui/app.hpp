@@ -39,16 +39,13 @@ private:
         bool error;
     };
 
-    // setup
     void apply_theme();
     void apply_lang();
 
-    // screens
     void draw_welcome(ImVec2 origin, ImVec2 size);
     void draw_scanning(ImVec2 origin, ImVec2 size);
     void draw_results(ImVec2 origin, ImVec2 size);
 
-    // results parts
     void draw_top_bar(ImVec2 origin, float width, float height);
     void draw_breadcrumb(float max_width);
     void draw_side_panel(float height);
@@ -58,13 +55,11 @@ private:
     void draw_map_panel(float height);
     void draw_status_bar(ImVec2 origin, float width, float height);
 
-    // overlays
     void draw_settings_popup();
     void draw_about();
     void draw_context_menu();
     void draw_toasts();
 
-    // logic
     void poll_scan();
     void finish_scan();
     void navigate(const Node* dir);
@@ -83,7 +78,6 @@ private:
     FolderPicker picker_;
     TreemapView treemap_;
 
-    // scan job
     std::thread worker_;
     std::atomic<bool> cancel_{false};
     std::atomic<bool> done_{false};
@@ -95,7 +89,6 @@ private:
     std::string restore_path_;            // folder to reopen after a rescan
     double scan_started_ = 0;
 
-    // results
     std::unique_ptr<Node> root_;
     ScanStats stats_;
     std::vector<TypeStat> types_;
@@ -108,21 +101,18 @@ private:
     bool ctx_request_ = false;
     double nav_time_ = -10;
 
-    // contents table
     std::vector<std::size_t> rows_;       // indices into current_->children
     SortBy sort_by_ = SortBy::Size;
     bool sort_desc_ = true;
     bool rows_dirty_ = true;
     bool scroll_to_selected_ = false;
 
-    // welcome
     char path_buf_[2048] = {};
     std::vector<Place> places_;
     std::vector<Volume> volumes_;
     std::vector<SpaceInfo> volume_space_;
     float welcome_card_h_ = 300.0f;
 
-    // overlays
     bool about_request_ = false;
     bool settings_request_ = false;
     ImVec2 settings_anchor_{0, 0};
