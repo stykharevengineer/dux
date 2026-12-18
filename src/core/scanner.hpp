@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <istream>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -18,6 +19,7 @@ struct Node {
     std::uint64_t hidden_size = 0;   // files dropped from `children` to save memory
     std::uint64_t hidden_count = 0;
     bool is_dir = false;
+    bool synthetic = false;          // not on disk: e.g. space the scan could not see
     Node* parent = nullptr;
     std::vector<std::unique_ptr<Node>> children;
 };
@@ -87,6 +89,10 @@ std::string full_path(const Node* node);
 // Directories that hold no real data and should be skipped when scanning a whole
 // disk from "/" (pseudo filesystems on Linux, firmlinked duplicates on macOS).
 std::vector<std::filesystem::path> system_skip_dirs();
+
+// Parses macOS /usr/share/firmlinks ("/Users<TAB>Users" per line) into the matching paths
+// under /System/Volumes/Data, which duplicate what is reachable from "/".
+std::vector<std::filesystem::path> firmlink_duplicates(std::istream& firmlinks);
 
 // Lower-case extension without the dot ("photo.JPG" -> "jpg", ".bashrc" -> "",
 // "libz.so.1.3" -> "so", "data.001" -> "").

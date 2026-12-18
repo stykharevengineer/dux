@@ -7,7 +7,7 @@
 <p align="center">
   <b>See where your disk space went.</b><br>
   A fast, beautiful disk usage explorer for Windows, macOS and Linux.<br>
-  <sub>a stykharev production</sub>
+  <sub>stykharev production</sub>
 </p>
 
 <p align="center">
@@ -183,4 +183,4 @@ Issues and pull requests are welcome. Some ideas: moving files to the trash from
 
 MIT © 2026 stykharev production. The bundled fonts are under the SIL Open Font License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<p align="center"><sub>a <b>STYKHAREV PRODUCTION</b></sub></p>
+<p align="center"><sub><b>STYKHAREV PRODUCTION</b></sub></p>

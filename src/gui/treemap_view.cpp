@@ -7,6 +7,7 @@
 #include "filetypes.hpp"
 #include "fonts.hpp"
 #include "i18n.hpp"
+#include "platform.hpp"
 #include "theme.hpp"
 #include "treemap.hpp"
 #include "util.hpp"
@@ -103,7 +104,18 @@ TreemapView::Events TreemapView::draw(const Node& dir, ImVec2 size, const Node* 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 10));
         ImGui::BeginTooltip();
         const Node* n = hover->node;
-        if (hover->hidden_size) {
+        if (n && n->synthetic && !hover->hidden_size) {
+            ImGui::PushFont(font_bold(), kFontBody);
+            ImGui::TextUnformatted(n->name.c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(font_bold(), kFontLarge);
+            ImGui::TextColored(to_vec4(t.warn), "%s", human_size(n->size).c_str());
+            ImGui::PopFont();
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24);
+            ImGui::TextColored(to_vec4(t.text_dim), "%s", tr(S::HiddenSpaceTip));
+            if (has_privacy_settings()) ImGui::TextColored(to_vec4(t.accent2), "%s", tr(S::FullDiskAccessHint));
+            ImGui::PopTextWrapPos();
+        } else if (hover->hidden_size) {
             ImGui::PushFont(font_bold(), kFontBody);
             ImGui::TextUnformatted(format_count(tr(S::SmallerFiles), hover->hidden_count).c_str());
             ImGui::PopFont();
@@ -183,6 +195,24 @@ void TreemapView::draw_label(ImVec2 a, ImVec2 b, const char* name, std::uint64_t
     }
 }
 
+void TreemapView::draw_synthetic(ImVec2 a, ImVec2 b, const Node& n) {
+    const Theme& t = theme();
+    dl_->AddRectFilled(a, b, fade(mix(t.hidden, t.warn, t.dark ? 0.18f : 0.25f), alpha_));
+    dl_->PushClipRect(a, b, true);
+    ImU32 hatch = fade(with_alpha(t.warn, 0.22f), alpha_);
+    float h = b.y - a.y;
+    for (float x = a.x - h; x < b.x; x += 9.0f) dl_->AddLine(ImVec2(x, b.y), ImVec2(x + h, a.y), hatch, 1.5f);
+    dl_->PopClipRect();
+    dl_->AddRect(a, b, fade(with_alpha(t.warn, 0.6f), alpha_));
+    float w = b.x - a.x;
+    if (w > 60 && h > 22) {
+        draw_icon(dl_, Icon::Warning, ImVec2(a.x + 6, a.y + 5), 13.0f, fade(t.warn, alpha_));
+        std::string label = ellipsize(font_bold(), 12.5f, n.name, w - 32);
+        dl_->AddText(font_bold(), 12.5f, ImVec2(a.x + 24, a.y + 4), fade(t.text, alpha_), label.c_str());
+        if (h > 38) dl_->AddText(font_body(), 12.5f, ImVec2(a.x + 24, a.y + 19), fade(t.text_dim, alpha_), human_size(n.size).c_str());
+    }
+}
+
 void TreemapView::draw_hidden(ImVec2 a, ImVec2 b, std::uint64_t count) {
     const Theme& t = theme();
     dl_->AddRectFilled(a, b, fade(t.hidden, alpha_));
@@ -229,6 +259,12 @@ void TreemapView::layout(const Node& dir, ImVec2 min, ImVec2 max, int depth, int
             continue;
         }
         const Node& n = *nodes[i];
+
+        if (n.synthetic) {
+            draw_synthetic(a, b, n);
+            hits_.push_back({&n, a, b, depth, 0, 0});
+            continue;
+        }
 
         ImU32 color;
         if (mode == ColorMode::Folders) {

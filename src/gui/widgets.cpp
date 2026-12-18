@@ -419,20 +419,15 @@ void logo_mark(ImDrawList* dl, ImVec2 c, float radius, float rotation) {
 
 ImVec2 brand_credit(ImDrawList* dl, ImVec2 pos, float size, bool draw) {
     const Theme& t = theme();
-    ImFont* light = font_body();
     ImFont* bold = font_bold();
-    const char* a = "a";
     const char* name = "STYKHAREV PRODUCTION";
     float spacing = size * 0.22f;
-    float aw = text_size(light, size, a).x;
-    float gap = size * 0.45f;
     float nw = spaced_text(dl, bold, size, pos, name, spacing, 0, true);
-    ImVec2 total(aw + gap + nw, size);
+    ImVec2 total(nw, size);
     if (!draw) return total;
-    dl->AddText(light, size, pos, t.text_dim, a);
     // Draw letters in white, then tint them with the accent gradient.
     int start = dl->VtxBuffer.Size;
-    ImVec2 np(pos.x + aw + gap, pos.y);
+    ImVec2 np = pos;
     spaced_text(dl, bold, size, np, name, spacing, IM_COL32_WHITE);
     ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, start, dl->VtxBuffer.Size, np, ImVec2(np.x + nw, np.y),
                                                   t.accent, t.accent2);

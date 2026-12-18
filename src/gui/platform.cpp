@@ -15,6 +15,7 @@
 #include <shlobj.h>
 #else
 #include <spawn.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 extern char** environ;
@@ -231,12 +232,40 @@ SpaceInfo disk_space(const std::string& path) {
     // Mounted disk images (e.g. an app installer .dmg on macOS) can report garbage such as
     // more free space than capacity. Treat anything inconsistent as unknown.
     const auto unknown = static_cast<std::uintmax_t>(-1);
-    if (ec || s.capacity == 0 || s.capacity == unknown || s.available == unknown || s.available > s.capacity)
+    if (ec || s.capacity == 0 || s.capacity == unknown || s.available == unknown || s.available > s.capacity ||
+        s.free > s.capacity)
         return info;
     info.ok = true;
     info.capacity = s.capacity;
     info.free = s.available;
+    info.used = s.capacity - s.free;
     return info;
+}
+
+bool is_volume_root(const std::string& path) {
+    fs::path p = fs::u8path(path);
+    if (p == p.root_path()) return true;
+#ifdef _WIN32
+    return false;
+#else
+    struct stat self, parent;
+    if (::stat(p.c_str(), &self) != 0 || ::stat((p / "..").c_str(), &parent) != 0) return false;
+    return self.st_dev != parent.st_dev;
+#endif
+}
+
+bool has_privacy_settings() {
+#ifdef __APPLE__
+    return true;
+#else
+    return false;
+#endif
+}
+
+void open_privacy_settings() {
+#ifdef __APPLE__
+    spawn({"open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"});
+#endif
 }
 
 void reveal_in_file_manager(const std::string& path, bool dir) {

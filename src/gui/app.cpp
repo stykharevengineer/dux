@@ -209,6 +209,26 @@ void App::finish_scan() {
     types_ = std::move(r.types);
     space_ = disk_space(scan_path_);
 
+    // When a whole volume was scanned, the part of its used space that the scan could not see
+    // (snapshots, purgeable space, protected folders) becomes its own block, so totals add up.
+    hidden_node_ = nullptr;
+    if (space_.ok && is_volume_root(scan_path_) && space_.used > root_->size) {
+        const std::uint64_t hidden = space_.used - root_->size;
+        const std::uint64_t threshold = std::max<std::uint64_t>(256ULL << 20, space_.capacity / 100);
+        if (hidden > threshold) {
+            auto n = std::make_unique<Node>();
+            n->name = tr(S::HiddenSpace);
+            n->size = hidden;
+            n->synthetic = true;
+            n->parent = root_.get();
+            hidden_node_ = n.get();
+            root_->size += hidden;
+            root_->children.push_back(std::move(n));
+            std::stable_sort(root_->children.begin(), root_->children.end(),
+                             [](const auto& a, const auto& b) { return a->size > b->size; });
+        }
+    }
+
     // Largest files across the whole tree. Exact for the top kKeepFilesPerDir per folder.
     largest_.clear();
     std::vector<const Node*> stack{root_.get()};
@@ -218,7 +238,7 @@ void App::finish_scan() {
         for (const auto& c : n->children) {
             if (c->is_dir)
                 stack.push_back(c.get());
-            else
+            else if (!c->synthetic)
                 largest_.push_back(c.get());
         }
     }
@@ -895,7 +915,7 @@ void App::draw_contents_tab() {
             if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                 if (n->is_dir)
                     navigate(n);
-                else
+                else if (!n->synthetic)
                     reveal_in_file_manager(full_path(n), false);
             }
         }
@@ -905,12 +925,21 @@ void App::draw_contents_tab() {
             open_context(n);
         }
 
-        ImU32 swatch = (by_type && !n->is_dir) ? TreemapView::type_color(*n)
-                                               : (by_type ? t.text_faint : TreemapView::folder_color(idx));
+        if (n->synthetic && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::BeginTooltip();
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24);
+            ImGui::TextUnformatted(tr(S::HiddenSpaceTip));
+            if (has_privacy_settings()) ImGui::TextColored(to_vec4(t.accent2), "%s", tr(S::FullDiskAccessHint));
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+        ImU32 swatch = n->synthetic ? t.warn
+                       : (by_type && !n->is_dir) ? TreemapView::type_color(*n)
+                                                 : (by_type ? t.text_faint : TreemapView::folder_color(idx));
         float colw = ImGui::GetContentRegionAvail().x;
         dl->AddRectFilled(ImVec2(p.x + 2, p.y + 7), ImVec2(p.x + 5, p.y + row_h - 7), swatch, 2);
-        draw_icon(dl, n->is_dir ? Icon::Folder : Icon::File, ImVec2(p.x + 12, p.y + 6), 16,
-                  n->is_dir ? mix(swatch, t.text, 0.15f) : with_alpha(t.text_dim, 0.8f));
+        draw_icon(dl, n->synthetic ? Icon::Warning : (n->is_dir ? Icon::Folder : Icon::File), ImVec2(p.x + 12, p.y + 6), 16,
+                  n->synthetic ? t.warn : (n->is_dir ? mix(swatch, t.text, 0.15f) : with_alpha(t.text_dim, 0.8f)));
         std::string name = ellipsize(font_body(), fs, n->name, colw - 40);
         dl->AddText(ImVec2(p.x + 36, p.y + (row_h - fs) * 0.5f), t.text, name.c_str());
 
@@ -1195,8 +1224,16 @@ void App::draw_status_bar(ImVec2 origin, float width, float height) {
     x += text_size(font_body(), fs, buf).x + 16;
     if (stats_.errors) {
         std::string e = fmt(tr(S::Unreadable), with_commas(stats_.errors));
-        draw_icon(dl, Icon::Warning, ImVec2(x, ty - 1), 14, t.warn);
-        dl->AddText(font_body(), fs, ImVec2(x + 19, ty), t.warn, e.c_str());
+        float ew = 19 + text_size(font_body(), fs, e.c_str()).x;
+        ImGui::SetCursorScreenPos(ImVec2(x - 4, origin.y));
+        if (ImGui::InvisibleButton("unreadable", ImVec2(ew + 8, height)) && has_privacy_settings()) open_privacy_settings();
+        const bool hov = ImGui::IsItemHovered();
+        if (hov && has_privacy_settings()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        tooltip(tr(has_privacy_settings() ? S::UnreadableTipMac : S::UnreadableTip));
+        ImU32 wc = hov ? lighten(t.warn, 0.2f) : t.warn;
+        draw_icon(dl, Icon::Warning, ImVec2(x, ty - 1), 14, wc);
+        dl->AddText(font_body(), fs, ImVec2(x + 19, ty), wc, e.c_str());
+        if (hov && has_privacy_settings()) dl->AddLine(ImVec2(x + 19, ty + fs + 1), ImVec2(x + ew, ty + fs + 1), wc);
     }
 
     // Right: credit (opens About) and disk usage
@@ -1241,6 +1278,21 @@ void App::draw_context_menu() {
             ImGui::PopFont();
             ImGui::TextColored(to_vec4(t.text_dim), "%s", human_size(n->size).c_str());
             ImGui::Separator();
+            if (n->synthetic) {
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 22);
+                ImGui::TextColored(to_vec4(t.text_dim), "%s", tr(S::HiddenSpaceTip));
+                ImGui::PopTextWrapPos();
+                if (has_privacy_settings()) {
+                    ImGui::Spacing();
+                    if (button(tr(S::OpenPrivacySettings), ButtonKind::Primary, Icon::Gear, true)) {
+                        open_privacy_settings();
+                        ImGui::CloseCurrentPopup();
+                    }
+                }
+                ImGui::EndPopup();
+                ImGui::PopStyleVar(2);
+                return;
+            }
             auto item = [&](Icon icon, const char* label) {
                 ImVec2 p = ImGui::GetCursorScreenPos();
                 bool r = ImGui::Selectable((std::string("      ") + label).c_str(), false, 0, ImVec2(260, 24));
@@ -1314,6 +1366,7 @@ void App::draw_settings_popup() {
             settings_.lang = li == 1 ? "ru" : "en";
             settings_.save();
             apply_lang();
+            if (hidden_node_) hidden_node_->name = tr(S::HiddenSpace);
             places_ = user_places();
         }
         ImGui::Dummy(ImVec2(0, 6));

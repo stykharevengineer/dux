@@ -90,6 +90,7 @@ private:
     double scan_started_ = 0;
 
     std::unique_ptr<Node> root_;
+    Node* hidden_node_ = nullptr;         // "Hidden & system space" block, if any
     ScanStats stats_;
     std::vector<TypeStat> types_;
     std::vector<const Node*> largest_;

@@ -41,6 +41,7 @@ private:
     void draw_block(ImVec2 min, ImVec2 max, ImU32 color, bool is_dir_frame);
     void draw_label(ImVec2 min, ImVec2 max, const char* name, std::uint64_t size, ImU32 bg, bool header);
     void draw_hidden(ImVec2 min, ImVec2 max, std::uint64_t count);
+    void draw_synthetic(ImVec2 min, ImVec2 max, const Node& node);
 
     ImDrawList* dl_ = nullptr;
     float alpha_ = 1.0f;

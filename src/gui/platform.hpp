@@ -29,9 +29,17 @@ std::vector<Volume> volumes();
 struct SpaceInfo {
     bool ok = false;
     std::uint64_t capacity = 0;
-    std::uint64_t free = 0;
+    std::uint64_t free = 0;        // available to the user
+    std::uint64_t used = 0;        // capacity minus all free blocks
 };
 SpaceInfo disk_space(const std::string& path);
+
+// True for "/", "C:\" and other mount points: a scan there covers a whole volume.
+bool is_volume_root(const std::string& path);
+
+// macOS: opens System Settings > Privacy & Security > Full Disk Access.
+bool has_privacy_settings();
+void open_privacy_settings();
 
 void reveal_in_file_manager(const std::string& path, bool is_dir);
 void open_with_default_app(const std::string& path);

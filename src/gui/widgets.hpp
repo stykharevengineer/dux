@@ -47,7 +47,7 @@ float spaced_text(ImDrawList* dl, ImFont* font, float size, ImVec2 pos, const ch
 void gradient_fill(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 left, ImU32 right, float rounding);
 
 void logo_mark(ImDrawList* dl, ImVec2 center, float radius, float rotation);
-// "a STYKHAREV PRODUCTION" credit. Returns its size. If `draw` is false, only measures.
+// "STYKHAREV PRODUCTION" credit. Returns its size. If `draw` is false, only measures.
 ImVec2 brand_credit(ImDrawList* dl, ImVec2 pos, float size, bool draw = true);
 
 }  // namespace dux::gui

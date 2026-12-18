@@ -103,6 +103,22 @@ const char* tr(S s) {
         case S::CatOther: L("Other", "Прочее");
         case S::EmptyFolder: L("This folder is empty", "Папка пуста");
         case S::OfTotal: L("of total", "от общего");
+        case S::HiddenSpace: L("Hidden & system space", "Скрытое и системное");
+        case S::HiddenSpaceTip:
+            L("Used on this disk but not visible as files: snapshots (APFS, Time Machine), purgeable space, "
+              "file system metadata and folders Dux is not allowed to read.",
+              "Занято на диске, но не видно как файлы: снимки (APFS, Time Machine), очищаемое пространство, "
+              "служебные данные файловой системы и папки, которые Dux не может прочитать.");
+        case S::FullDiskAccessHint:
+            L("Give Dux Full Disk Access and rescan to see more of it.",
+              "Дайте Dux «Полный доступ к диску» и пересканируйте, чтобы увидеть больше.");
+        case S::OpenPrivacySettings: L("Open Full Disk Access settings", "Открыть «Полный доступ к диску»");
+        case S::UnreadableTip:
+            L("These folders could not be read: they are protected by the system or belong to another user.",
+              "Эти папки не удалось прочитать: они защищены системой или принадлежат другому пользователю.");
+        case S::UnreadableTipMac:
+            L("Protected by macOS. Click to open Full Disk Access settings, add Dux there, then rescan.",
+              "Защищено macOS. Нажмите, чтобы открыть «Полный доступ к диску», добавьте туда Dux и пересканируйте.");
     }
 #undef L
     return "";

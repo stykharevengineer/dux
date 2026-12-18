@@ -7,7 +7,7 @@
 <p align="center">
   <b>Узнайте, куда ушло место на диске.</b><br>
   Быстрый и красивый анализатор дискового пространства для Windows, macOS и Linux.<br>
-  <sub>a stykharev production</sub>
+  <sub>stykharev production</sub>
 </p>
 
 <p align="center">
@@ -77,4 +77,4 @@ sudo apt install libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-de
 
 MIT © 2026 stykharev production. Встроенные шрифты распространяются по лицензии SIL Open Font License, подробности — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<p align="center"><sub>a <b>STYKHAREV PRODUCTION</b></sub></p>
+<p align="center"><sub><b>STYKHAREV PRODUCTION</b></sub></p>

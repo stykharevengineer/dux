@@ -25,6 +25,7 @@ enum class S {
     ThemeNebula, ThemeDaylight, ThemePhosphor,
     CatImage, CatVideo, CatAudio, CatArchive, CatDocument, CatCode, CatBinary, CatOther,
     EmptyFolder, OfTotal,
+    HiddenSpace, HiddenSpaceTip, FullDiskAccessHint, OpenPrivacySettings, UnreadableTip, UnreadableTipMac,
 };
 
 const char* tr(S s);

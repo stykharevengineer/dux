@@ -274,6 +274,21 @@ static void test_skip_dirs() {
     CHECK(r.stats.files == 1);
 }
 
+static void test_firmlinks() {
+    // Excerpt of /usr/share/firmlinks on macOS 14/15.
+    std::istringstream in("/AppleInternal\tAppleInternal\n/Applications\tApplications\n/Library\tLibrary\n"
+                          "/System/Library/Caches\tSystem/Library/Caches\n/Users\tUsers\n/private\tprivate\n"
+                          "/usr/local\tusr/local\n\nbroken line without tab\n");
+    auto d = dux::firmlink_duplicates(in);
+    CHECK(d.size() == 7);
+    if (d.size() == 7) {
+        CHECK(d[0] == fs::path("/System/Volumes/Data/AppleInternal"));
+        CHECK(d[3] == fs::path("/System/Volumes/Data/System/Library/Caches"));
+        CHECK(d[4] == fs::path("/System/Volumes/Data/Users"));
+        CHECK(d[6] == fs::path("/System/Volumes/Data/usr/local"));
+    }
+}
+
 static void test_cancel() {
     TempDir t;
     for (int i = 0; i < 50; ++i) write_file(t.path / ("d" + std::to_string(i)) / "f", 10);
@@ -290,6 +305,7 @@ int main() {
     test_treemap();
     test_types_and_paths();
     test_skip_dirs();
+    test_firmlinks();
     test_cancel();
     test_scan();
     test_keep_files();

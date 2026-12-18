@@ -1,5 +1,5 @@
 // dux — desktop app entry point.
-// A stykharev production.
+// stykharev production.
 
 #include <GLFW/glfw3.h>
 

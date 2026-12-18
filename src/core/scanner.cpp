@@ -4,6 +4,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <fstream>
 #include <functional>
 #include <stdexcept>
 #include <thread>
@@ -52,9 +53,31 @@ std::string extension_of(const std::string& name) {
     return ext;
 }
 
+std::vector<fs::path> firmlink_duplicates(std::istream& in) {
+    std::vector<fs::path> out;
+    std::string line;
+    while (std::getline(in, line)) {
+        auto tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        std::string rel = line.substr(tab + 1);
+        while (!rel.empty() && (rel.back() == '\r' || rel.back() == ' ')) rel.pop_back();
+        while (!rel.empty() && rel.front() == '/') rel.erase(0, 1);
+        if (!rel.empty()) out.push_back(fs::path("/System/Volumes/Data") / rel);
+    }
+    return out;
+}
+
 std::vector<fs::path> system_skip_dirs() {
 #if defined(__APPLE__)
-    return {"/System/Volumes/Data", "/Volumes", "/dev", "/private/var/vm"};
+    // On APFS the data volume is mounted at /System/Volumes/Data, and most of it is also reachable
+    // from "/" through firmlinks (/Users, /Applications, /Library, /private, ...). Skip exactly
+    // those duplicates so nothing is counted twice and the rest of the data volume is scanned.
+    std::vector<fs::path> skip{"/Volumes", "/dev"};
+    std::ifstream firmlinks("/usr/share/firmlinks");
+    auto dups = firmlink_duplicates(firmlinks);
+    if (dups.empty()) skip.push_back("/System/Volumes/Data");
+    skip.insert(skip.end(), dups.begin(), dups.end());
+    return skip;
 #elif defined(_WIN32)
     return {};
 #else
